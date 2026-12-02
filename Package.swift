@@ -4,7 +4,6 @@ import PackageDescription
 
 let package = Package(
     name: "JooycarMobilitySDK",
-    // iOS 15 y Swift 6.4 los exige JooycarTelematics; SwiftPM los aplica a todo el paquete.
     platforms: [
         .iOS(.v15)
     ],
@@ -13,19 +12,14 @@ let package = Package(
             name: "JooycarMobilitySDK",
             targets: ["JooycarMobilitySDKDependencyWrapper"]
         ),
-        // Proveedores de telemática: la app enlaza uno solo.
+        // Proveedor de telemática (Octo/DriveKit).
         .library(
             name: "OctoProvider",
             targets: ["OctoProviderDependencyWrapper"]
         ),
-        .library(
-            name: "TelematicsProvider",
-            targets: ["TelematicsProviderDependencyWrapper"]
-        ),
     ],
     dependencies: [
-        .package(id: "drivekit.spm", exact: "3.9.4"),
-        .package(url: "https://github.com/jooycar/jooycar-telematics-sdk-ios-distribution.git", exact: "0.3.4-dev"),
+        .package(id: "drivekit.spm", exact: "3.9.5"),
         .package(url: "https://github.com/amplitude/Amplitude-Swift.git", exact: "1.18.5"),
         .package(url: "https://github.com/amplitude/AmplitudeSessionReplay-iOS.git", exact: "0.16.0"),
         .package(url: "https://github.com/amplitude/analytics-connector-ios.git", exact: "1.3.0"),
@@ -45,11 +39,6 @@ let package = Package(
             name: "OctoProvider",
             url: "https://mobility-sdk.jooycar.net/ios/OctoProvider-1.3.0.xcframework.zip",
             checksum: "48c07c37af6e4d8e21894d549c740a56b58f10f4c3db661fed9837a9331085c5"
-        ),
-        .binaryTarget(
-            name: "TelematicsProvider",
-            url: "https://mobility-sdk.jooycar.net/ios/TelematicsProvider-1.2.4-dev-jooycar.xcframework.zip",
-            checksum: "fbbe96f04dd46c93c2d0a5d45164aad0d3ea3b86d37c856cf835e3b411c47d94"
         ),
         .target(
             name: "JooycarMobilitySDKDependencyWrapper",
@@ -72,15 +61,6 @@ let package = Package(
                 .target(name: "OctoProvider"),
             ],
             path: "Sources/OctoProviderDependencyWrapper"
-        ),
-        .target(
-            name: "TelematicsProviderDependencyWrapper",
-            dependencies: [
-                .product(name: "JooycarTelematics", package: "jooycar-telematics-sdk-ios-distribution"),
-                .target(name: "JooycarMobilitySDKDependencyWrapper"),
-                .target(name: "TelematicsProvider"),
-            ],
-            path: "Sources/TelematicsProviderDependencyWrapper"
         ),
     ]
 )
