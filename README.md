@@ -61,7 +61,7 @@ En el `Package.swift` de tu app:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", from: "1.3.0")
+    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", from: "1.3.1")
 ],
 targets: [
     .target(
@@ -89,7 +89,7 @@ codesign -dv --verbose=4 JooycarMobilitySDK.xcframework
 #    TeamIdentifier=4EA35D7A4S
 ```
 
-El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.3.0/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
+El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.3.1/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
 
 ### 4. Configurar `Info.plist`
 
