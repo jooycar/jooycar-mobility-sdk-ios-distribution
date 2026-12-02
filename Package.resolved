@@ -1,5 +1,5 @@
 {
-  "originHash" : "7a5aed8dc60ba8c0899ede3a58f17fea48b9aeb117dbd3f1b90541dbfb660a6c",
+  "originHash" : "a883ae456c7ba10149223244ee6485503147e90fabecd716f59c07ca043280d0",
   "pins" : [
     {
       "identity" : "amplitude-ios",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/amplitude/Amplitude-Swift.git",
       "state" : {
-        "revision" : "b6dd7d079d20fed9e392b9dfda7a04c9d386d0a6",
-        "version" : "1.18.1"
+        "revision" : "50189dc0f00e22b12435b1679150a4d48e165495",
+        "version" : "1.18.5"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/amplitude/AmplitudeCore-Swift.git",
       "state" : {
-        "revision" : "d9d24b79d4fcb4f1d1dcbc50ae20430afd22ebd0",
-        "version" : "1.4.5"
+        "revision" : "0d978cebcc9fa59831b0484c46f491d405f393b2",
+        "version" : "1.6.1"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/amplitude/AmplitudeSessionReplay-iOS.git",
       "state" : {
-        "revision" : "850d44e3e3973a6f04ef09fc24c048249a185c67",
-        "version" : "0.10.0"
+        "revision" : "42464386ea7274ce5ab2c920e229311543991623",
+        "version" : "0.16.0"
       }
     },
     {
@@ -60,7 +60,7 @@
       "kind" : "registry",
       "location" : "",
       "state" : {
-        "version" : "3.9.4"
+        "version" : "3.9.5"
       }
     },
     {
