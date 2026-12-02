@@ -38,13 +38,13 @@ let package = Package(
         // CircleCI actualiza url y checksum de cada binaryTarget en cada release.
         .binaryTarget(
             name: "JooycarMobilitySDK",
-            url: "https://mobility-sdk.jooycar.net/ios/JooycarMobilitySDK-1.2.4-dev-jooycar.xcframework.zip",
-            checksum: "9ae285a67da10e9bbc59fad398a47c08b95ea708d4bea3b6a288bd3abe271ed1"
+            url: "https://mobility-sdk.jooycar.net/ios/JooycarMobilitySDK-1.3.0.xcframework.zip",
+            checksum: "8d8c4901435021b720ca604fdb1d81e1229f04e9c8971aa5d3c0f06e1d6b50ec"
         ),
         .binaryTarget(
             name: "OctoProvider",
-            url: "https://mobility-sdk.jooycar.net/ios/OctoProvider-1.2.4-dev-jooycar.xcframework.zip",
-            checksum: "0705523d35d0afc0d40aaaa548152dd64398d993aada91bb37aacdd7b559a4ac"
+            url: "https://mobility-sdk.jooycar.net/ios/OctoProvider-1.3.0.xcframework.zip",
+            checksum: "48c07c37af6e4d8e21894d549c740a56b58f10f4c3db661fed9837a9331085c5"
         ),
         .binaryTarget(
             name: "TelematicsProvider",
