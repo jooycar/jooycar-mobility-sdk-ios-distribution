@@ -61,7 +61,7 @@ En el `Package.swift` de tu app:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", from: "1.3.1")
+    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", from: "1.3.1-test")
 ],
 targets: [
     .target(
@@ -89,7 +89,7 @@ codesign -dv --verbose=4 JooycarMobilitySDK.xcframework
 #    TeamIdentifier=4EA35D7A4S
 ```
 
-El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.3.1/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
+El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.3.1-test/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
 
 ### 4. Configurar `Info.plist`
 
@@ -206,6 +206,13 @@ let startResult = await JooycarMobility.start()
 // startResult: MobilityResult.success | MobilityResult.failure
 ```
 
+### Logout
+
+```swift
+let logoutResult = await JooycarMobility.logout()
+// logoutResult: MobilityResult.success | MobilityResult.failure
+```
+
 ### Proveedor de telemática
 
 El SDK captura viajes con Octo (DriveKit). El proveedor es un producto aparte, `OctoProvider`, que la app host enlaza junto a `JooycarMobilitySDK`.
@@ -248,6 +255,15 @@ No hay que llamar nada extra: `initialize(config:)` detecta el producto enlazado
   - `success`: Permisos concedidos y dispositivo asociado correctamente.
   - `failure` específico: `PERMISSION_DENIED_LOCATION`, `PERMISSION_DENIED_ACTIVITY`, `NOT_AUTHENTICATED` (la sesión no tiene identidad guardada: volver a iniciar sesión), `NETWORK_ERROR`, etc. El `message` dice qué falta (por ejemplo `Missing permission: location always`), para el log de la app host.
 - **Comportamiento:** si faltan permisos críticos, retorna error específico y sugiere acción (p. ej. lanzar el flow de permisos desde la app host).
+
+### `logout()`
+
+- **Descripción:** Cierra la sesión del usuario en el dispositivo y deja de registrar sus viajes.
+- **Parámetros:** N/A.
+- **Retorno:** `MobilityResult`:
+  - `success`: sesión cerrada.
+  - `failure(code: .SERVICE_FAILED, ...)`: el cierre no se pudo completar. La sesión igual queda cerrada en el dispositivo.
+- **Comportamiento:** después de `logout()`, `getUserState()` devuelve `.idle`. La configuración de `initialize(config:)` se mantiene, así que se puede hacer `login` de nuevo sin volver a inicializar.
 
 ### `areAllPermissionsGranted()`
 
