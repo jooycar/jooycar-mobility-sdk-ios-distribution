@@ -1,12 +1,16 @@
-# SDK de Trackeo de Viajes (iOS)
+# SDK de Trackeo de Viajes (iOS) — JooycarTelematics
 
 ## Descripción
 
 Librería para trackeo de viajes en vehículo en aplicaciones iOS. Provee tres métodos principales: `initialize`, `login` y `start`. Maneja permisos del dispositivo y devuelve estados claros de éxito o error. Incluye un flujo de UI completo para solicitar permisos al usuario.
 
+> Esta guía corresponde a la integración con el proveedor de telemática **JooycarTelematics**
+> (producto `TelematicsProvider`). Para la integración default con Octo, sigue
+> [README.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.5-dev-jooycar/README.md).
+
 ## Instalación
 
-El SDK se distribuye vía **Swift Package Manager** contra registries privados de Jooycar y DriveKit. Para integrarlo, seguí estos pasos.
+El SDK se distribuye vía **Swift Package Manager** contra registries privados de Jooycar y DriveKit, y JooycarTelematics desde su repo de distribución en GitHub. Para integrarlo, seguí estos pasos.
 
 ### 1. Configurar credenciales locales
 
@@ -17,16 +21,20 @@ machine octotelematics.jfrog.io
   login mobility-sdk@jooycar.cl
   password TU_PASSWORD
 
+machine mobility-sdk.jooycar.net
+  login TU_USUARIO
+  password TU_PASSWORD
+
 machine github.com
   login jooycar-mobility-sdk
   password TU_PERSONAL_ACCESS_TOKEN
 ```
 
-Las credenciales las provee el equipo de Jooycar.
+Las credenciales las provee el equipo de Jooycar. El token de GitHub necesita lectura sobre `jooycar/jooycar-telematics-sdk-ios-distribution`, de donde se resuelve JooycarTelematics; su binario se descarga desde `mobility-sdk.jooycar.net`.
 
 ### 2. Registrar los scopes de SPM
 
-Swift Package Manager necesita saber a qué registry privado pedir cada scope. Registralos globalmente una sola vez por máquina y autenticate contra JFrog:
+Swift Package Manager necesita saber a qué registry privado pedir cada scope. Registralos globalmente una sola vez por máquina y autenticate contra JFrog. Aunque la app no use Octo, hacen falta: SwiftPM resuelve las dependencias de todos los productos del paquete (también DriveKit), aunque solo enlaza las del proveedor elegido.
 
 ```bash
 REGISTRY="https://octotelematics.jfrog.io/artifactory/api/swift"
@@ -61,7 +69,7 @@ En el `Package.swift` de tu app:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", from: "1.2.4-dev-jooycar")
+    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", exact: "1.2.5-dev-jooycar")
 ],
 targets: [
     .target(
@@ -69,15 +77,19 @@ targets: [
         dependencies: [
             .product(name: "JooycarMobilitySDK", package: "jooycar-mobility-sdk-ios-distribution"),
             // Proveedor de telemática.
-            .product(name: "OctoProvider", package: "jooycar-mobility-sdk-ios-distribution")
+            .product(name: "TelematicsProvider", package: "jooycar-mobility-sdk-ios-distribution")
         ]
     )
 ]
 ```
 
-O desde Xcode: **File → Add Package Dependencies…**, ingresar la URL del repo de distribución y marcar `JooycarMobilitySDK` y `OctoProvider`. Consultá los [tags del repo](https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution/tags) para fijar una versión específica.
+O desde Xcode: **File → Add Package Dependencies…**, ingresar la URL del repo de distribución, elegir la regla **Exact Version** con una versión `X.Y.Z-dev-jooycar` y marcar `JooycarMobilitySDK` y `TelematicsProvider`. Consultá los [tags del repo](https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution/tags).
 
-Plataforma mínima: **iOS 15**, con **Xcode 27 (Swift 6.4)**. SwiftPM los aplica a todo el paquete de distribución.
+Fijar siempre la versión con `exact:`: las versiones sin el sufijo `-dev-jooycar` no traen `TelematicsProvider`, y un rango (`from:`, `upToNextMinor`) puede resolver a una de ellas.
+
+Enlazar **un solo** producto de proveedor: con `TelematicsProvider` y `OctoProvider` a la vez, `initialize` devuelve `INITIALIZATION_FAILED`.
+
+Plataforma mínima: **iOS 15**, con **Xcode 27 (Swift 6.4)**. SwiftPM los aplica a todo el paquete de distribución. Por debajo de iOS 17, JooycarTelematics no tiene `CLBackgroundActivitySession` y la captura en background es menos confiable.
 
 #### Verificar el artefacto (opcional)
 
@@ -89,9 +101,9 @@ codesign -dv --verbose=4 JooycarMobilitySDK.xcframework
 #    TeamIdentifier=4EA35D7A4S
 ```
 
-El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.4-dev-jooycar/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
+El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.5-dev-jooycar/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
 
-### 4. Configurar `Info.plist`
+### 4. Configurar `Info.plist` y entitlements
 
 Claves obligatorias:
 
@@ -106,14 +118,94 @@ Claves obligatorias:
 <string>Necesitamos acceso a la actividad física para reconocer cuándo conduces.</string>
 ```
 
-Background Modes requeridos:
+Background Modes y tareas de background requeridos:
 
 ```xml
 <key>UIBackgroundModes</key>
 <array>
     <string>location</string>
-    <string>bluetooth-central</string>
+    <string>fetch</string>
+    <string>processing</string>
 </array>
+
+<key>BGTaskSchedulerPermittedIdentifiers</key>
+<array>
+    <string>com.jooycar.telematics.upload</string>
+    <string>com.jooycar.telematics.refresh</string>
+</array>
+```
+
+**App Attest**: habilitar la capability *App Attest* en el App ID y agregar el entitlement al `.entitlements` de la app:
+
+```xml
+<key>com.apple.developer.devicecheck.appattest-environment</key>
+<string>production</string>   <!-- `development` para builds firmados para desarrollo -->
+```
+
+⚠️ Los builds de TestFlight, App Store o Enterprise usan siempre el ambiente de **producción** de App Attest, sin importar el valor del entitlement. Solo los builds firmados para desarrollo usan `development`. El backend de cada build tiene que aceptar el ambiente que genera su canal de distribución.
+
+Si falta algo de esto, `login` y `start()` devuelven `HOST_MISCONFIGURED`.
+
+**Log del SDK (opcional).** El log de JooycarTelematics viene apagado. Para depurar, se activa desde el `Info.plist` sin cambiar código:
+
+```xml
+<key>JooycarSDKLog</key>
+<dict>
+    <key>Console</key>        <true/>
+    <key>ConsoleLevels</key>  <string>DEBUG+</string>
+</dict>
+```
+
+La clave `DiagnosticRecording` del mismo diccionario graba los sensores crudos de cada viaje para analizar el detector. Viene apagada, nunca graba con `Env.PROD` y es solo para depurar en QA. Los archivos quedan en el dispositivo y no se suben.
+
+### 5. Configurar el `AppDelegate`
+
+**Inicializar durante el launch.** `initialize(config:)` se llama en `application(_:didFinishLaunchingWithOptions:)`, **sin envolverlo en un `Task`**. iOS relanza la app en background sin abrirla, y JooycarTelematics registra sus tareas de background, que `BGTaskScheduler` solo acepta antes de que termine el launch. Si se registran más tarde, la app crashea.
+
+**Reenviar la sesión de `URLSession` en background.** Los uploads de JooycarTelematics corren en una `URLSession` de background. Si el host no reenvía este hook, los uploads quedan colgados y el SDK no lo puede detectar.
+
+```swift
+final class AppDelegate: NSObject, UIApplicationDelegate {
+
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        let initialization = JooycarMobility.initialize(config: InitConfig(env: .PROD, channel: "client-1"))
+        Task {
+            let result = await initialization.value
+            // ...
+        }
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        nonisolated(unsafe) let handler = completionHandler
+        let handled = JooycarMobility.handleEventsForBackgroundURLSession(identifier: identifier) {
+            handler()
+        }
+        if !handled {
+            // La sesión no es del SDK: manejarla en la app.
+        }
+    }
+}
+```
+
+**Apps SwiftUI.** También necesitan este `AppDelegate`, conectado con `@UIApplicationDelegateAdaptor` en el `App`, para que los hooks corran en un relanzamiento en background:
+
+```swift
+@main
+struct MiApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
+    var body: some Scene {
+        WindowGroup { ContentView() }
+    }
+}
 ```
 
 ## Uso rápido (iOS — Swift)
@@ -206,14 +298,22 @@ let startResult = await JooycarMobility.start()
 // startResult: MobilityResult.success | MobilityResult.failure
 ```
 
+### Logout
+
+```swift
+let logoutResult = await JooycarMobility.logout()
+// logoutResult: MobilityResult.success | MobilityResult.failure
+```
+
 ### Proveedor de telemática
 
-El SDK captura viajes con Octo (DriveKit). El proveedor es un producto aparte, `OctoProvider`, que la app host enlaza junto a `JooycarMobilitySDK`.
+El SDK captura viajes con JooycarTelematics. El proveedor es un producto aparte, `TelematicsProvider`, que la app host enlaza junto a `JooycarMobilitySDK`.
 
-No hay que llamar nada extra: `initialize(config:)` detecta el producto enlazado y lo configura. `JooycarMobility.telematicsProvider` devuelve cuál quedó activo (`nil` si no hay ninguno).
+No hay que llamar nada extra: `initialize(config:)` detecta el producto enlazado y lo configura. `JooycarMobility.telematicsProvider` devuelve cuál quedó activo (`.jooycar`, o `nil` si no hay ninguno).
 
-- Sin `OctoProvider`, `initialize`, `start()` y el resto de las operaciones de telemática devuelven `TELEMATICS_NOT_CONFIGURED`.
-- Llamar a `initialize(config:)` en `application(_:didFinishLaunchingWithOptions:)`, sin envolverlo en un `Task`. El resultado se espera después con `.value` del `Task` que devuelve.
+- Sin `TelematicsProvider`, `initialize`, `start()` y el resto de las operaciones de telemática devuelven `TELEMATICS_NOT_CONFIGURED`. Con `TelematicsProvider` y `OctoProvider` a la vez, `INITIALIZATION_FAILED`.
+- Llamar a `initialize(config:)` en `application(_:didFinishLaunchingWithOptions:)`, sin envolverlo en un `Task` (ver **5. Configurar el `AppDelegate`**). El resultado se espera después con `.value` del `Task` que devuelve.
+- Reenviar `handleEventsForBackgroundURLSession` desde el `AppDelegate`; sin eso los uploads quedan colgados.
 
 ## API — Métodos principales
 
@@ -235,7 +335,7 @@ No hay que llamar nada extra: `initialize(config:)` detecta el producto enlazado
   - `person`, `vehicle` y `address` son opcionales (default `nil`).
 - **Retorno:** `MobilityResult`:
   - `success`: autenticación OK y dispositivo asociado al proveedor de telemática.
-  - `failure` específico: `INVALID_CREDENTIALS`, `TELEMATICS_NOT_CONFIGURED`, o el error del enrolamiento (p. ej. `NETWORK_ERROR`).
+  - `failure` específico: `INVALID_CREDENTIALS`, `TELEMATICS_NOT_CONFIGURED`, `NOT_AUTHENTICATED` (el contrato no trae `externalId`), o el error del enrolamiento (p. ej. `NETWORK_ERROR`, `DEVICE_NOT_SUPPORTED`, `HOST_MISCONFIGURED`; ver **🛰️ Motor de telemática**).
 
 ### `start()`
 
@@ -244,10 +344,20 @@ No hay que llamar nada extra: `initialize(config:)` detecta el producto enlazado
 - **Validaciones internas:**
   - Permiso de ubicación siempre (`locationAlways`)
   - Permiso de actividad física (`activityRecognition`)
+  - Ubicación **precisa**: si el usuario eligió ubicación aproximada, devuelve `PERMISSION_DENIED_LOCATION` con el mensaje `"Reduced accuracy"`.
 - **Retorno:** `MobilityResult`:
   - `success`: Permisos concedidos y dispositivo asociado correctamente.
   - `failure` específico: `PERMISSION_DENIED_LOCATION`, `PERMISSION_DENIED_ACTIVITY`, `NOT_AUTHENTICATED` (la sesión no tiene identidad guardada: volver a iniciar sesión), `NETWORK_ERROR`, etc. El `message` dice qué falta (por ejemplo `Missing permission: location always`), para el log de la app host.
 - **Comportamiento:** si faltan permisos críticos, retorna error específico y sugiere acción (p. ej. lanzar el flow de permisos desde la app host).
+
+### `logout()`
+
+- **Descripción:** Cierra la sesión del usuario en el dispositivo y deja de registrar sus viajes.
+- **Parámetros:** N/A.
+- **Retorno:** `MobilityResult`:
+  - `success`: sesión cerrada.
+  - `failure(code: .SERVICE_FAILED, ...)`: el cierre no se pudo completar. La sesión igual queda cerrada en el dispositivo.
+- **Comportamiento:** después de `logout()`, `getUserState()` devuelve `.idle`. La configuración de `initialize(config:)` se mantiene, así que se puede hacer `login` de nuevo sin volver a inicializar.
 
 ### `areAllPermissionsGranted()`
 
@@ -459,11 +569,23 @@ public enum ErrorCode: Sendable {
     /// Falla genérica durante la inicialización del SDK.
     case INITIALIZATION_FAILED
 
-    /// El voucher fue deshabilitado en el backend (Octo). El tracking se detuvo.
+    /// El voucher fue deshabilitado en el backend (Octo). No aplica a JooycarTelematics.
     case VOUCHER_DISABLED
 
-    /// La app host no enlazó el producto de proveedor de telemática (`OctoProvider`).
+    /// El dispositivo no puede acreditar su integridad con App Attest.
+    case DEVICE_NOT_SUPPORTED
+
+    /// La app host no enlazó el producto de proveedor de telemática (`TelematicsProvider`).
     case TELEMATICS_NOT_CONFIGURED
+
+    /// Al host le faltan keys de Info.plist, modos de background o App Attest.
+    case HOST_MISCONFIGURED
+
+    /// El backend suspendió la cuenta del cliente. Reintentar no sirve: contactar a soporte.
+    case ACCOUNT_SUSPENDED
+
+    /// El dispositivo ya está enrolado con otro cliente. Terminal: solo soporte lo mueve.
+    case DEVICE_ENROLLED_ELSEWHERE
 
     /// El push no está habilitado: `InitConfig.pushNotificationsEnabled` es `false`
     /// (el default) o el programa no es TBYB. Informativo: no hay nada que reintentar.
@@ -489,6 +611,8 @@ if case .failure(let code, let message) = result {
 |---|---|---|
 | `INVALID_CAMPAIGN_CODE` | Código inválido | Tu código de campaña no es válido o ya no está vigente. |
 | `INVALID_CREDENTIALS` | Revisa tus datos | Los datos ingresados son incorrectos. Por favor, verifícalos y vuelve a intentarlo. |
+| `ACCOUNT_SUSPENDED` | Servicio suspendido | El servicio de tu programa está suspendido por ahora. Contacta a soporte para más información. |
+| `DEVICE_ENROLLED_ELSEWHERE` | Dispositivo ya registrado | Este teléfono ya está registrado en otro programa. Contacta a soporte para cambiarlo. |
 | resto | Ocurrió un inconveniente | Algo salió mal. Inténtalo de nuevo en unos minutos. |
 
 ### Mapeo de errores del login
@@ -515,9 +639,10 @@ Amplitude en la propiedad `error_reason` del evento de error de registro.
 |---|---|---|
 | Ubicación en uso | `NSLocationWhenInUseUsageDescription` | Foreground location |
 | Ubicación siempre | `NSLocationAlwaysAndWhenInUseUsageDescription` | Background location |
-| Actividad física | `NSMotionUsageDescription` | CoreMotion |
+| Ubicación precisa | — | El usuario no debe elegir ubicación aproximada |
+| Actividad física | `NSMotionUsageDescription` | CoreMotion (lo gestiona JooycarTelematics; el flow de permisos lo pide sin configuración extra) |
 
-**Background Modes** requeridos en Info.plist: `location`, `bluetooth-central`.
+**Background Modes** requeridos en Info.plist: `location`, `fetch`, `processing`, más `BGTaskSchedulerPermittedIdentifiers` y el entitlement de App Attest (ver **4. Configurar `Info.plist` y entitlements**).
 
 **Servicio de ubicación global:** el master toggle de iOS (Ajustes → Privacidad y seguridad → Ubicación) debe estar activado. El SDK detecta cuando está apagado y muestra un step especial que redirige a Ajustes.
 
@@ -582,8 +707,11 @@ PermissionFlowViewController.launch(from: self, onResult: { result in
 - **`INVALID_CAMPAIGN_CODE`** → El código de campaña no existe o venció; pedir al usuario que lo revise.
 - **`SERVICE_FAILED`** → Revisar logs y reportar al backend.
 - **`NETWORK_ERROR`** → Reintentar con backoff; verificar conectividad.
-- **`VOUCHER_DISABLED`** → El voucher de Octo fue dado de baja en el backend; `start()` lo revalida en cada llamada.
-- **`TELEMATICS_NOT_CONFIGURED`** → Agregar al target de la app el producto `OctoProvider` junto a `JooycarMobilitySDK`.
+- **`TELEMATICS_NOT_CONFIGURED`** → Agregar al target de la app el producto `TelematicsProvider` junto a `JooycarMobilitySDK`.
+- **`DEVICE_NOT_SUPPORTED`** → Terminal en ese dispositivo: no puede acreditar su integridad con App Attest y JooycarTelematics no puede operar en él.
+- **`HOST_MISCONFIGURED`** → Revisar `UIBackgroundModes`, `BGTaskSchedulerPermittedIdentifiers` y el entitlement de App Attest.
+- **`ACCOUNT_SUSPENDED`** → Mostrar `code.title` / `code.message` (contacto a soporte). No reintentar: la captura queda pausada y se reanuda sola cuando se levanta la suspensión.
+- **`DEVICE_ENROLLED_ELSEWHERE`** → Terminal; no reintentar. Solo soporte puede mover el teléfono a otro cliente.
 - **`PUSH_NOT_ENABLED`** → `registerPushToken` se llamó con el push apagado. Pasar `pushNotificationsEnabled: true` en `InitConfig` (solo con el programa `.TBYB`), o no llamar a `registerPushToken` si la app no usa push.
 
 ## Notas de integración
@@ -591,6 +719,38 @@ PermissionFlowViewController.launch(from: self, onResult: { result in
 - Declarar las claves de `Info.plist` correctamente; iOS rechaza apps que llaman a APIs de permisos sin la descripción correspondiente.
 - Indicar claramente en la UI por qué se solicita cada permiso antes de disparar el diálogo nativo (el flow del SDK ya lo hace).
 - En producción, la primera vez que el SDK llama a `CLLocationManager.requestAlwaysAuthorization()` iOS muestra el diálogo de upgrade a Always. Si el usuario elige "Keep Only While Using", iOS no volverá a mostrar ese diálogo; el flow redirige entonces a Ajustes.
+
+---
+
+## 🛰️ Motor de telemática
+
+`initialize` configura JooycarTelematics una vez por proceso. Por eso debe llamarse desde `didFinishLaunchingWithOptions` en cada arranque, incluidos los relanzamientos en background.
+
+### Enrolamiento
+
+| Regla | Detalle |
+|---|---|
+| Login | `login` enrola el dispositivo con un grant de un solo uso que pide al backend. Si el grant es rechazado, pide otro y reintenta hasta 3 veces; si el enrolamiento falla, `login` devuelve el error. |
+| Start | `start()` vuelve a enrolar, con el mismo mecanismo, si el dispositivo ya no está enrolado para el usuario actual. |
+| Cambio de usuario | Si inicia sesión otro usuario en el mismo teléfono, `login` vuelve a enrolar. |
+| Reinstalación | JooycarTelematics descarta la identidad que dejó la instalación anterior y `start()` vuelve a enrolar con un grant nuevo. Las actualizaciones de la app conservan la identidad. |
+| Voucher | El voucher y el código de registro son conceptos de Octo: `VOUCHER_DISABLED` no aplica. |
+
+`TelematicsStatus` puede reportar además el motivo de bloqueo `TelematicsBlockReason.tenantSuspended`, equivalente a `ACCOUNT_SUSPENDED`.
+
+### Funcionamiento en segundo plano
+
+| Comportamiento | Detalle |
+|---|---|
+| Recuperación | Si iOS mata el proceso durante un viaje, el viaje se retoma al relanzar la app sin que el teléfono se haya reiniciado (mismo viaje, misma distancia acumulada). |
+| Subida de viajes | Un viaje se sube al terminar. Lo que quede en cola sale en la siguiente ejecución periódica de background (`BGAppRefreshTask`), también con la app cerrada. |
+| Señal de vida (heartbeat) | Aprox. cada 2 h el SDK envía un mensaje breve con el estado de la captura, permisos, batería, servicios de ubicación y el último viaje, aunque no haya viajes. **iOS decide si y cuándo corre la ejecución en background**: depende de cuánto se usa la app, del modo de bajo consumo y de si el usuario cerró la app a la fuerza o apagó *Actualización en segundo plano*. Un hueco de varias horas no significa que el SDK se haya detenido. |
+
+### Privacidad
+
+El XCFramework de JooycarTelematics trae su propio manifiesto de privacidad (`PrivacyInfo.xcprivacy`), que Xcode integra al Privacy Report de la app. Declara que no hay tracking; datos recolectados (ubicación precisa, id del dispositivo, datos de diagnóstico, interacción con el producto y otros), vinculados al id del dispositivo y usados para la funcionalidad de la app; y la API de motivo requerido *file timestamp* (`C617.1`). Usarlo para completar las respuestas de privacidad del App Store; no hay que volver a declarar esas APIs en el manifiesto de la app.
+
+Desde JooycarTelematics 0.3.5-dev los viajes incluyen además uso del teléfono durante la conducción: ruta de audio, tipo y dirección de las llamadas (nunca números ni contactos), manipulación y desbloqueo del teléfono, y cuándo la app host pasa a primer o segundo plano (nunca otras apps). Por eso el manifiesto suma *Product Interaction*: revisar las respuestas de privacidad del App Store (Usage Data → Product Interaction).
 
 ---
 
