@@ -61,7 +61,7 @@ En el `Package.swift` de tu app:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", from: "1.3.1-test")
+    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", from: "1.3.2")
 ],
 targets: [
     .target(
@@ -89,7 +89,7 @@ codesign -dv --verbose=4 JooycarMobilitySDK.xcframework
 #    TeamIdentifier=4EA35D7A4S
 ```
 
-El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.3.1-test/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
+El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.3.2/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
 
 ### 4. Configurar `Info.plist`
 
@@ -322,6 +322,32 @@ JooycarMobility.configureAnalytics(
 - Mientras `analyticsEnabled` sea `false` (el valor inicial), Amplitude **nunca se instancia** (sin red, sin autocapture). Si se habilita después, la instancia se crea en ese momento.
 - Con `sessionReplayEnabled: true`, el porcentaje real de sesiones grabadas lo define el Sampling Rate del dashboard de Amplitude (*Settings → Projects → [proyecto] → Session Replay*). El flag local es un interruptor por encima de eso: en `false` no se graba ninguna sesión, sin importar el dashboard.
 - El interruptor cubre los dos destinos de analítica del SDK: los eventos de Amplitude (`ONB_REG_*`, `SDK_WEBVIEW_*`, autocapture) y los logs de onboarding que van al backend de Jooycar (`POST /v1/logs`, los `ONB_*` del flujo de permisos).
+
+## Timeout de inactividad
+
+Si tu app cierra la sesión del usuario por inactividad, el SDK le informa lo que pasa dentro de sus pantallas (WebView de onboarding / TBYB y flujo de permisos), donde tu app no ve los toques. Viene **apagado**: sin configurarlo, las pantallas del SDK se comportan como siempre.
+
+```swift
+JooycarMobility.setInactivityConfig(
+    InactivityConfig(
+        timeout: 5 * 60, // segundos
+        onUserInteraction: { SessionManager.shared.touch() },
+        onTimeout: { SessionManager.shared.lockApp() }
+    )
+)
+
+// Para apagarlo:
+JooycarMobility.setInactivityConfig(nil)
+```
+
+- `onUserInteraction` (opcional) se invoca con cada toque en una pantalla del SDK. Úsalo para reiniciar el timer de sesión de tu app.
+- `onTimeout` se invoca **una vez** cuando pasa `timeout` sin interacción en una pantalla del SDK. Antes de invocarlo, el SDK cierra sus pantallas sin animación y **sin** invocar `onResult`, `onComplete`, `onFailure` ni `onClose`. Lo que pase después (bloquear, pedir reautenticación, cerrar sesión) lo decide tu app.
+- El SDK solo cuenta tiempo mientras una de sus pantallas está visible y la app en primer plano. Al volver de background la cuenta empieza de cero: **el tiempo fuera de la app lo controla tu app** desde el `AppDelegate` / `SceneDelegate`.
+- Si usas `PermissionFlowView` embebida en tu propia vista SwiftUI, el SDK no la cierra: ciérrala tú en `onTimeout`.
+- Escribir con el teclado dentro del WebView no cuenta como interacción; los toques sí.
+- Se puede llamar en cualquier momento (antes o después de `initialize`) desde el main thread. Un `timeout` menor o igual a 0 se rechaza y lo deja apagado.
+- No va dentro de `InitConfig` porque esa estructura es `Codable`.
+- Al cerrar por timeout se emite el evento `SDK_SESSION_EXPIRED` (con `reason` y `screen`) en lugar del cierre normal.
 
 ## Push notifications
 

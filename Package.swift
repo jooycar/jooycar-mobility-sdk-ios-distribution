@@ -19,7 +19,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(id: "drivekit.spm", exact: "3.9.5"),
+        .package(id: "drivekit.spm", exact: "3.9.4"),
         .package(url: "https://github.com/amplitude/Amplitude-Swift.git", exact: "1.18.5"),
         .package(url: "https://github.com/amplitude/AmplitudeSessionReplay-iOS.git", exact: "0.16.0"),
         .package(url: "https://github.com/amplitude/analytics-connector-ios.git", exact: "1.3.0"),
@@ -32,13 +32,13 @@ let package = Package(
         // CircleCI actualiza url y checksum de cada binaryTarget en cada release.
         .binaryTarget(
             name: "JooycarMobilitySDK",
-            url: "https://mobility-sdk.jooycar.net/ios/JooycarMobilitySDK-1.3.1-test.xcframework.zip",
-            checksum: "7422d4f252a31740b14d442874c0b5d02d0facf1fe320d667b1c109b910f7164"
+            url: "https://mobility-sdk.jooycar.net/ios/JooycarMobilitySDK-1.3.2.xcframework.zip",
+            checksum: "88ba3341018415750e0c4e467aa160eba048923c30569d17e17fe0b566557331"
         ),
         .binaryTarget(
             name: "OctoProvider",
-            url: "https://mobility-sdk.jooycar.net/ios/OctoProvider-1.3.1-test.xcframework.zip",
-            checksum: "1259503a6b418f91b4cb0084de5454ef9f0423393f6366f26b031fa4e05dcbfa"
+            url: "https://mobility-sdk.jooycar.net/ios/OctoProvider-1.3.2.xcframework.zip",
+            checksum: "62848fb84c9699ee8e5f2128b44b2d6744ba84705501f2ddd7afa455510c9691"
         ),
         .target(
             name: "JooycarMobilitySDKDependencyWrapper",
