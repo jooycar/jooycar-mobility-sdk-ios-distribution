@@ -6,7 +6,7 @@ Librería para trackeo de viajes en vehículo en aplicaciones iOS. Provee tres m
 
 > Esta guía corresponde a la integración con el proveedor de telemática **JooycarTelematics**
 > (producto `TelematicsProvider`). Para la integración default con Octo, sigue
-> [README.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.5-dev-jooycar/README.md).
+> [README.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.6-dev-jooycar/README.md).
 
 ## Instalación
 
@@ -69,7 +69,7 @@ En el `Package.swift` de tu app:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", exact: "1.2.5-dev-jooycar")
+    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", exact: "1.2.6-dev-jooycar")
 ],
 targets: [
     .target(
@@ -101,7 +101,7 @@ codesign -dv --verbose=4 JooycarMobilitySDK.xcframework
 #    TeamIdentifier=4EA35D7A4S
 ```
 
-El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.5-dev-jooycar/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
+El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.6-dev-jooycar/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
 
 ### 4. Configurar `Info.plist` y entitlements
 
@@ -751,6 +751,8 @@ PermissionFlowViewController.launch(from: self, onResult: { result in
 El XCFramework de JooycarTelematics trae su propio manifiesto de privacidad (`PrivacyInfo.xcprivacy`), que Xcode integra al Privacy Report de la app. Declara que no hay tracking; datos recolectados (ubicación precisa, id del dispositivo, datos de diagnóstico, interacción con el producto y otros), vinculados al id del dispositivo y usados para la funcionalidad de la app; y la API de motivo requerido *file timestamp* (`C617.1`). Usarlo para completar las respuestas de privacidad del App Store; no hay que volver a declarar esas APIs en el manifiesto de la app.
 
 Desde JooycarTelematics 0.3.5-dev los viajes incluyen además uso del teléfono durante la conducción: ruta de audio, tipo y dirección de las llamadas (nunca números ni contactos), manipulación y desbloqueo del teléfono, y cuándo la app host pasa a primer o segundo plano (nunca otras apps). Por eso el manifiesto suma *Product Interaction*: revisar las respuestas de privacidad del App Store (Usage Data → Product Interaction).
+
+Desde JooycarTelematics 0.3.7-dev, mientras hay un viaje abierto se envía la actividad que reconoce iOS con Motion & Fitness (en vehículo, bicicleta, caminando, corriendo, quieto), para distinguir un viaje en auto de uno en bus, bicicleta o a pie. Nunca se usa para detectar viajes y no se envía nada si Motion & Fitness está denegado. Por eso el manifiesto suma *Fitness*: revisar las respuestas de privacidad del App Store (Health & Fitness → Fitness) y que `NSMotionUsageDescription` diga que la actividad se envía con el viaje. Cada viaje también lleva la clase y un hash con sal (por enrolamiento) del dispositivo de audio conectado; nunca su MAC, identificador ni nombre. Va dentro de los datos ya declarados, así que no cambia las respuestas. Ambas clasificaciones son provisionales hasta que producto y legal las confirmen.
 
 ---
 

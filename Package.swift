@@ -25,7 +25,7 @@ let package = Package(
     ],
     dependencies: [
         .package(id: "drivekit.spm", exact: "3.9.5"),
-        .package(url: "https://github.com/jooycar/jooycar-telematics-sdk-ios-distribution.git", exact: "0.3.6-dev"),
+        .package(url: "https://github.com/jooycar/jooycar-telematics-sdk-ios-distribution.git", exact: "0.3.7-dev"),
         .package(url: "https://github.com/amplitude/Amplitude-Swift.git", exact: "1.18.5"),
         .package(url: "https://github.com/amplitude/AmplitudeSessionReplay-iOS.git", exact: "0.16.0"),
         .package(url: "https://github.com/amplitude/analytics-connector-ios.git", exact: "1.3.0"),
@@ -38,18 +38,18 @@ let package = Package(
         // CircleCI actualiza url y checksum de cada binaryTarget en cada release.
         .binaryTarget(
             name: "JooycarMobilitySDK",
-            url: "https://mobility-sdk.jooycar.net/ios/JooycarMobilitySDK-1.2.5-dev-jooycar.xcframework.zip",
-            checksum: "c0b78d4dbd5c37369599d07db1649fd763de24c9843d593665c2e37b246a64bf"
+            url: "https://mobility-sdk.jooycar.net/ios/JooycarMobilitySDK-1.2.6-dev-jooycar.xcframework.zip",
+            checksum: "c59f2fac2e1793faa28638c12e6da81b54938c48a737ed7420f11bb62f64161e"
         ),
         .binaryTarget(
             name: "OctoProvider",
-            url: "https://mobility-sdk.jooycar.net/ios/OctoProvider-1.2.5-dev-jooycar.xcframework.zip",
-            checksum: "c851330d3fbab805826076207643e90b30f8706a3af2632ab1b0938b158b9192"
+            url: "https://mobility-sdk.jooycar.net/ios/OctoProvider-1.2.6-dev-jooycar.xcframework.zip",
+            checksum: "cc42215b5e89f85166fed20f670d4b2e6ec465278b25b1074695e202931975f5"
         ),
         .binaryTarget(
             name: "TelematicsProvider",
-            url: "https://mobility-sdk.jooycar.net/ios/TelematicsProvider-1.2.5-dev-jooycar.xcframework.zip",
-            checksum: "5e96ff709597745b201c456a2dbd33b87b8d65eb32f295c85d52b90f0e62b23b"
+            url: "https://mobility-sdk.jooycar.net/ios/TelematicsProvider-1.2.6-dev-jooycar.xcframework.zip",
+            checksum: "75be2c5d4c76498bd66c737a1a5e92a548efacef99de030ef036c6f639fff107"
         ),
         .target(
             name: "JooycarMobilitySDKDependencyWrapper",
