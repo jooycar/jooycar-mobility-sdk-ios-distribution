@@ -6,7 +6,7 @@ Librería para trackeo de viajes en vehículo en aplicaciones iOS. Provee tres m
 
 > Esta guía corresponde a la integración con el proveedor de telemática **JooycarTelematics**
 > (producto `TelematicsProvider`). Para la integración default con Octo, sigue
-> [README.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.6-dev-jooycar/README.md).
+> [README.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.7-dev-jooycar/README.md).
 
 ## Instalación
 
@@ -69,7 +69,7 @@ En el `Package.swift` de tu app:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", exact: "1.2.6-dev-jooycar")
+    .package(url: "https://github.com/jooycar/jooycar-mobility-sdk-ios-distribution.git", exact: "1.2.7-dev-jooycar")
 ],
 targets: [
     .target(
@@ -101,7 +101,7 @@ codesign -dv --verbose=4 JooycarMobilitySDK.xcframework
 #    TeamIdentifier=4EA35D7A4S
 ```
 
-El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.6-dev-jooycar/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
+El procedimiento completo —firma, manifiesto, SBOM y sus limitaciones— está en [docs/verificacion-de-artefactos.md](https://github.com/jooycar/jooycar-mobility-sdk-ios/blob/release-1.2.7-dev-jooycar/docs/verificacion-de-artefactos.md). Nada de esto es necesario para integrar el SDK: SwiftPM ya valida el checksum en cada resolución.
 
 ### 4. Configurar `Info.plist` y entitlements
 
@@ -358,6 +358,7 @@ No hay que llamar nada extra: `initialize(config:)` detecta el producto enlazado
   - `success`: sesión cerrada.
   - `failure(code: .SERVICE_FAILED, ...)`: el cierre no se pudo completar. La sesión igual queda cerrada en el dispositivo.
 - **Comportamiento:** después de `logout()`, `getUserState()` devuelve `.idle`. La configuración de `initialize(config:)` se mantiene, así que se puede hacer `login` de nuevo sin volver a inicializar.
+- **Telemática:** `logout()` desenrola el dispositivo en JooycarTelematics: apaga la captura, intenta subir los datos pendientes del usuario que sale (hasta ~20 s, por eso `logout()` puede tardar con mala red), descarta lo que no alcanzó a subir y borra la identidad del dispositivo, el log local y las grabaciones de diagnóstico. El siguiente `login` enrola de cero, y la captura no vuelve hasta que la app llame a `start()`.
 
 ### `areAllPermissionsGranted()`
 
